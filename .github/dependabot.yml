@@ -1,0 +1,51 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    # 公開直後の版は、乗っ取られたパッケージが混ざっていても取り下げられる前のことがある。1週間たってから提案させる
+    # (セキュリティ更新にはこの待ちはかからない)
+    cooldown:
+      default-days: 7
+    ignore:
+      # @types/vscode が engines.vscode より新しいと vsix を作れない。engines.vscode と一緒に手で上げる
+      - dependency-name: "@types/vscode"
+      # @types/node は VS Code に入っている Node.js と major をそろえる。
+      # engines.vscode を上げて Node.js の major が変わったら、ここの上限も一緒に上げる
+      - dependency-name: "@types/node"
+        versions:
+          - ">=25"
+      # typescript-eslint 8 の peerDependencies が typescript <6.1.0 で、最新の major に上げると
+      # 依存が解決できず更新が失敗する。typescript-eslint が対応したら外す
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+    groups:
+      # minor と patch は互換のはずなので、まとめて1つの PR にする
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+      # major は書き換えが要ることがあるので、minor と混ぜずに別の PR にする
+      major:
+        update-types:
+          - major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    # 変更はワークフローの uses: の行だけで CI がそのまま確かめるので、1つの PR にまとめる
+    groups:
+      actions:
+        patterns:
+          - "*"

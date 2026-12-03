@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0] - 2026-12-03
+
+- Added `idleEnabled`. When it is off, the last file stays shown after VS Code loses focus, instead of switching to `Idling`. `Idling` is still shown when no file is open.
+- The icon is now chosen from the file name, like the Material Icon Theme in the Explorer (e.g. `package.json` shows the Node.js icon, `*.test.ts` shows the test icon). Hover text is still the language name.
+- The file icons are now from Material Icon Theme instead of devicon. Earlier versions no longer show language icons, because their images were removed; update to this version.
+- With `showFileName` off, the icon is chosen from the language only, so it does not reveal the file name.
+
 ## [0.3.1] - 2026-11-05
 
 - Fixed the workspace name including the remote connection (such as the SSH host) or `(Workspace)`. It is now the folder name or the name of the `.code-workspace` file.

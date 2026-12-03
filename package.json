@@ -85,12 +85,18 @@
           "order": 7,
           "description": "How the activity is hidden in the workspaces in Hidden Workspaces."
         },
+        "discordPresence.idleEnabled": {
+          "type": "boolean",
+          "default": true,
+          "order": 8,
+          "description": "Show Idling when VS Code has not been focused for a while. When off, the last file stays shown. Idling is still shown when no file is open."
+        },
         "discordPresence.idleTimeoutMinutes": {
           "type": "number",
           "default": 5,
           "minimum": 0,
-          "order": 8,
-          "description": "Minutes after VS Code loses focus before showing Idling. 0 shows it immediately."
+          "order": 9,
+          "markdownDescription": "Minutes after VS Code loses focus before showing Idling. 0 shows it immediately. Ignored when `#discordPresence.idleEnabled#` is off."
         }
       }
     },

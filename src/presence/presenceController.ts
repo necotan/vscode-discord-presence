@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { CONFIG_SECTION, getIdleTimeoutMs, getPresenceSettings, getWorkspaceName } from '../config';
+import { CONFIG_SECTION, getIdleTimeoutMs, getPresenceSettings, getWorkspaceName, isIdleEnabled } from '../config';
 import type { Activity } from '../ipc/discordIpc';
 import { getLanguage } from '../languages';
 import { buildActivity, EditorInfo } from './activityBuilder';
@@ -89,8 +89,16 @@ export class PresenceController implements vscode.Disposable {
 		if (!event.affectsConfiguration(CONFIG_SECTION)) {
 			return;
 		}
-		// 待機中のタイマーだけを新しい時間でやり直す。アイドル表示中やフォーカス中は次にフォーカスが外れたときに反映される
-		if (this.idleTimer && event.affectsConfiguration(`${CONFIG_SECTION}.idleTimeoutMinutes`)) {
+		if (event.affectsConfiguration(`${CONFIG_SECTION}.idleEnabled`)) {
+			if (!isIdleEnabled()) {
+				this.clearIdleTimer();
+				this.idle = false;
+			} else if (!vscode.window.state.focused && !this.idle) {
+				// フォーカスが外れたままオンにした場合も、次のフォーカス喪失を待たずにタイマーを始める
+				this.startIdleTimer();
+			}
+		} else if (this.idleTimer && event.affectsConfiguration(`${CONFIG_SECTION}.idleTimeoutMinutes`)) {
+			// 待機中のタイマーだけを新しい時間でやり直す。アイドル表示中やフォーカス中は次にフォーカスが外れたときに反映される
 			this.startIdleTimer();
 		}
 		this.requestUpdate();
@@ -118,6 +126,9 @@ export class PresenceController implements vscode.Disposable {
 
 	private startIdleTimer(): void {
 		this.clearIdleTimer();
+		if (!isIdleEnabled()) {
+			return;
+		}
 		this.idleTimer = setTimeout(() => {
 			this.idleTimer = undefined;
 			this.idle = true;

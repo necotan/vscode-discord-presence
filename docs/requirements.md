@@ -192,7 +192,13 @@ The icon follows the same rules as the Material Icon Theme file icons in the VS 
   3. Writes `assets/icons/material/LICENSE-material-icon-theme.txt` and `assets/icons/LICENSE-devicon.txt` (MIT requires the notice with copies).
   - All icons are rendered in one browser process through the Chrome DevTools Protocol (Node.js built-in `WebSocket`, Node 22 or later), because starting a browser for each of about 600 icons is too slow. The devicon script started one per icon.
   - Windows: a browser process started per icon returned before the PNG was written; with the DevTools Protocol the script receives the image data directly.
-  - To update, change the pinned version in the script, run it, and commit the map and the PNGs together. Do not take a version released less than about 2 weeks before.
+  - Updating is optional. A new Material Icon Theme release changes nothing here until the pinned version is changed, because the map ships in the `.vsix` and the PNGs are served from this repository. The only effect is that the Explorer and Discord can differ for files the new release covers.
+- Updating Material Icon Theme:
+  1. Choose a version released at least about 2 weeks before, and change `MATERIAL_VERSION` in `scripts/generateIcons.mjs`.
+  2. Run `npm run generate:icons`.
+  3. Check `git status` for deleted PNGs in `assets/icons/material/`. Released versions whose map still points to them show no icon on Discord once the change reaches `main` (the same happened to versions up to 0.3.1 when the devicon PNGs were removed in 0.4.0).
+  4. Run `npm run lint` and `npm test`, then commit `src/fileIconMap.ts` and the PNGs together, and update the version and the README credits in this section and in both READMEs.
+  5. Release a new `.vsix` if the map changed. Changed images under the same names reach every version once merged into `main`, but Discord may show the cached image for a while (14). If PNGs were deleted, ask users to update in the release notes.
 - Discord cannot show SVG image URLs, so PNG is used.
 - The icons are fetched from the `main` branch, so new icons display only after they are merged into `main`.
 - List the sources and licenses in the README: Material Icon Theme (MIT) and the icon sources it credits (Material Design Icons by Pictogrammers and Material Symbols by Google, both Apache License 2.0 for the icons, checked when importing 5.40.0), and devicon (MIT). The logos are trademarks of their owners.

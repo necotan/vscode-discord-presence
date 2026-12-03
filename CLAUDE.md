@@ -36,7 +36,7 @@ The specs are the source of truth for what to build; read the relevant section b
 
 - Run `npm run lint` and `npm run compile`; the git `pre-commit` hook runs both. They enforce the import, network, platform, and privacy rules marked "ESLint" below. `scripts/checkManifest.mjs` fails when `package.json` (`dependencies`, `extensionKind`, settings, commands) disagrees with `src/`, `assets/icons/`, both READMEs, or `docs/requirements.md`.
 - If a file that has a test in `src/test/` changed, run `npm test`.
-- If the Material Icon Theme or devicon version in `scripts/generateIcons.mjs` changed, run `npm run generate:icons` and commit `src/fileIconMap.ts` and the PNGs together.
+- If the Material Icon Theme or devicon version in `scripts/generateIcons.mjs` changed, follow "Updating Material Icon Theme" in `docs/requirements.md` §6.3.
 - If settings or commands changed, update the descriptions in `docs/requirements.md` §7-8 and both READMEs; the script checks only that each key and command title appears.
 
 ## Layout

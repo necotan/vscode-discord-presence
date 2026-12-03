@@ -1,6 +1,6 @@
 // package.json とコード、アイコン、ドキュメントの食い違いを検査する
 import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -9,8 +9,6 @@ const difference = (from, other) => [...from].filter((item) => !other.has(item))
 
 const manifest = JSON.parse(read("package.json"));
 const SECTION = "discordPresence.";
-// アイコンがない言語と小さいロゴに使う
-const LOGO_ICON = "vscode";
 const errors = [];
 
 if (Object.keys(manifest.dependencies ?? {}).length > 0) {
@@ -22,18 +20,22 @@ if (JSON.stringify(manifest.extensionKind) !== '["ui"]') {
   errors.push('package.json: extensionKind は ["ui"] のままにしてください');
 }
 
-const usedIcons = new Set([...read("src", "languages.ts").matchAll(/icon: '([^']+)'/g)].map((match) => match[1]));
-usedIcons.add(LOGO_ICON);
-const iconFiles = new Set(
-  readdirSync(join(root, "assets", "icons"))
-    .filter((name) => name.endsWith(".png"))
-    .map((name) => name.slice(0, -".png".length)),
-);
+const ICONS_DIR = join(root, "assets", "icons");
+// assets/icons/ からの相対パス (拡張子なし) で返す
+const pngNames = (subdir) => readdirSync(join(ICONS_DIR, subdir))
+  .filter((name) => name.endsWith(".png"))
+  .map((name) => posix.join(subdir, name.slice(0, -".png".length)));
+// assets/icons/ 直下は VS Code のロゴだけ。ファイルアイコンは material/ に置く
+const usedIcons = new Set([
+  "vscode",
+  ...[...read("src", "fileIconMap.ts").matchAll(/(?:, |= )"([^"]+)"\]?[,;]/g)].map((match) => `material/${match[1]}`),
+]);
+const iconFiles = new Set([...pngNames(""), ...pngNames("material")]);
 for (const icon of difference(usedIcons, iconFiles)) {
   errors.push(`assets/icons/${icon}.png がありません。npm run generate:icons を実行してください`);
 }
 for (const icon of difference(iconFiles, usedIcons)) {
-  errors.push(`assets/icons/${icon}.png は src/languages.ts で使われていません`);
+  errors.push(`assets/icons/${icon}.png は src/fileIconMap.ts で使われていません`);
 }
 
 const settings = new Set(

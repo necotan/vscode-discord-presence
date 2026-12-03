@@ -17,7 +17,7 @@ Behavior marked **[live test]** depends on the Discord client and has not been c
 
 ## 1. Overview
 
-A VS Code extension that shows what the user is working on as a Discord activity: the file name, the language with its icon, the workspace name, and the elapsed time.
+A VS Code extension that shows what the user is working on as a Discord activity: the file name, the language with a file icon, the workspace name, and the elapsed time.
 
 - **Name (repository and package)**: `vscode-discord-presence`
 - **Discord application name**: `Visual Studio Code`, shown as the activity title (e.g. "Playing Visual Studio Code"). Registered in the Discord Developer Portal; its Application ID is `DEFAULT_CLIENT_ID`.
@@ -46,7 +46,7 @@ A VS Code extension that shows what the user is working on as a Discord activity
 - **Tests**: Mocha in the extension host via `@vscode/test-cli` and `@vscode/test-electron`
 - **Lint**: ESLint with typescript-eslint
 - **Packaging**: `@vscode/vsce` 4.0.0, run as `npx @vscode/vsce@4.0.0` (not added to `devDependencies`). 4.1.0 was skipped because it was only 6 days old.
-- **Icon generation**: `scripts/generateIcons.mjs` (`npm run generate:icons`) renders devicon SVGs to PNG with the installed Chrome or Edge in headless mode (6.2). No dependency is added.
+- **Icon generation**: `scripts/generateIcons.mjs` (`npm run generate:icons`) renders the Material Icon Theme SVGs and the devicon VS Code logo to PNG with the installed Chrome or Edge in headless mode, and writes the icon map (6.2, 6.3). No dependency is added.
 
 ## 4. Privacy and Data Sent
 
@@ -56,6 +56,7 @@ The extension sends data only to the Discord desktop app on the same machine, ov
 |---|---|---|
 | File base name (e.g. `extension.ts`) | active text editor | `showFileName` |
 | Language display name | `document.languageId` via `src/languages.ts` | `showLanguage` |
+| File icon (an image URL chosen from the file name or the language, 6.2) | file base name and `document.languageId` | `showLanguage`; the file name is not used for it when `showFileName` is false |
 | Workspace name | the folder or `.code-workspace` file name, not `vscode.workspace.name` (5.1) | `showWorkspace` |
 | Start time | time of `activate` | (always sent, see 5.4) |
 | Process ID | `process.pid` | (required by `SET_ACTIVITY`, not shown) |
@@ -73,7 +74,7 @@ The extension sends data only to the Discord desktop app on the same machine, ov
 |---|---|---|---|
 | `details` | `Editing <file name>` | `Editing extension.ts` | `showFileName` |
 | `state` | `In <workspace name>` | `In vscode-discord-presence` | `showWorkspace` |
-| `assets.large_image` | Language icon URL | `<ICON_BASE_URL>/typescript.png` | `showLanguage` |
+| `assets.large_image` | File icon URL (6.2) | `<ICON_BASE_URL>/material/typescript.png` | `showLanguage` |
 | `assets.large_text` | Language display name | `TypeScript` | `showLanguage` |
 | `assets.small_image` | VS Code logo URL | `<ICON_BASE_URL>/vscode.png` | `showVSCodeLogo` |
 | `assets.small_text` | `Visual Studio Code` | | `showVSCodeLogo` |
@@ -81,7 +82,7 @@ The extension sends data only to the Discord desktop app on the same machine, ov
 
 - `showFileName` is false: `details` is `Editing a file`.
 - `showLanguage` is false: `large_image` is the VS Code logo, `large_text` is `Visual Studio Code`, and `small_image` / `small_text` are omitted.
-- `showVSCodeLogo` is false: `small_image` / `small_text` are omitted, so only the language icon is shown. The large image stays the VS Code logo when there is no language icon (`showLanguage` false, a language without an icon, or idle), because Discord shows a placeholder when `large_image` is missing.
+- `showVSCodeLogo` is false: `small_image` / `small_text` are omitted, so only the file icon is shown. The large image stays the VS Code logo when there is no file icon (`showLanguage` false, or idle), because Discord shows a placeholder when `large_image` is missing.
 - `showWorkspace` is false, or the workspace has no name: `state` is omitted.
 - The workspace name comes from the location (`src/presence/workspaceName.ts`): the `.code-workspace` file name without its extension, or the folder name when a single folder is open. An unsaved multi-root workspace and a window without a folder have no name. A folder name is not used in place of the name of an unsaved workspace (4).
 - `vscode.workspace.name` is not sent. It is a display label: VS Code adds `(Workspace)`, translated by language packs, and the suffix of a remote extension, which is the text in brackets in the title bar (read from the VS Code 1.145.0 source; not confirmed in a Remote window, #10).
@@ -148,32 +149,54 @@ The extension sends data only to the Discord desktop app on the same machine, ov
 - Changes to either setting or to the workspace folders apply at once.
 - Confirmed with two windows: with `hide`, focusing the hidden window cleared the display, and the other window showed its activity again when focused. With `mask`, only `Editing a file` and the VS Code logo were shown. A name, a folder path, and a parent folder path all matched, and an empty list restored the normal display at once.
 
-## 6. Language Names and Icons
+## 6. Language Names and File Icons
 
 ### 6.1 Language Names
 
-- The VS Code API gives only `document.languageId` (e.g. `typescriptreact`), so `src/languages.ts` maps it to a display name and an icon name.
-- A `languageId` that is not in the map is shown as is, with the VS Code logo. Lookup uses `Object.hasOwn`, so IDs such as `constructor` are not matched against `Object.prototype`.
-- The map covers common built-in `languageId`s (about 37). Some have no icon: `bat`, `plaintext`, `sql` (devicon has no generic icon for them).
-- `icon` is the devicon icon name and the PNG file name (e.g. `cpp` uses `cplusplus`, `html` uses `html5`). Several languages share one icon (`react`, `json`, `docker`, `sass`).
+- The VS Code API gives only `document.languageId` (e.g. `typescriptreact`), so `src/languages.ts` maps it to a display name. It no longer holds icons (6.2).
+- A `languageId` that is not in the map is shown as is. Lookup uses `Object.hasOwn`, so IDs such as `constructor` are not matched against `Object.prototype`.
+- The map covers common built-in `languageId`s (about 37).
+- `large_text` stays the language display name even when the icon comes from the file name (e.g. `package.json` shows the Node.js icon with `JSON`). Icon names such as `nodejs` or `react_ts` are internal names, not display text.
 
-### 6.2 Icons
+### 6.2 Choosing the File Icon
 
-- Stored in the repository as `assets/icons/<icon>.png` and passed to Discord as GitHub raw URLs.
+The icon follows the same rules as the Material Icon Theme file icons in the VS Code Explorer, so that the user sees the same icon on Discord as in the editor. `resolveFileIcon` in `src/presence/fileIcon.ts` (pure) picks the icon name from the map in `src/fileIconMap.ts`; the first match wins:
+
+1. `fileNames`: the whole base name (e.g. `package.json`, `tsconfig.json`, `vite.config.ts`, `.gitignore`, `dockerfile`).
+2. `fileExtensions`: the longest extension first (e.g. `a.test.ts` tries `test.ts`, then `ts`).
+3. `languageIds`: `document.languageId` (e.g. `typescriptreact` -> `react_ts`, `plaintext` -> `document`). This also covers untitled editors, whose name is only a title.
+4. The default file icon (`file`).
+
+- Names and extensions are compared in lower case, as VS Code does.
+- `showFileName` is false: steps 1 and 2 are skipped, so the icon does not reveal the hidden file name (e.g. the Node.js icon would point to `package.json`). The icon then shows only the language, which `showLanguage` already allows.
+- Lookup uses `Object.hasOwn`, like 6.1.
+- Folder icons, the `light` variants, and the theme's settings (icon packs, colors, custom associations) are not used. The map is the theme's default configuration, and the dark variants are used because their colors were made for dark backgrounds, like Discord's default theme.
+- The theme's custom associations in the user's settings (`material-icon-theme.files.associations`) are not read, so the icon can differ from the editor for those files. Accepted.
+
+### 6.3 Icons
+
+- Stored in the repository and passed to Discord as GitHub raw URLs.
   - Base URL: `https://raw.githubusercontent.com/necotan/vscode-discord-presence/main/assets/icons`, defined once as `ICON_BASE_URL` in `src/presence/activityBuilder.ts` (not in `config.ts`, which imports `vscode`).
   - The repository must be public, or Discord cannot fetch the images.
-- A language without `icon` uses `vscode.png`. The extension does not check whether a URL exists (that would need a network request).
-- Source: devicon `v2.17.0` (MIT), the `-original` SVG, or `-plain` when there is none. The VS Code logo is devicon `vscode`. The logos themselves are trademarks of their owners; the README states this.
-  - `v2.18.0` was skipped because it was only 9 days old when the icons were made.
-- Format: PNG, 512x512, transparent background, the logo drawn at 448x448 in the center so that Discord's rounded corners do not cut it.
-  - Black logos (Rust, Markdown, etc.) are hard to see on Discord's dark theme. Accepted for now; add a background in the script if it is a problem.
-- Generation: `npm run generate:icons` reads the `icon` names in `src/languages.ts`, adds `vscode`, and writes `assets/icons/<icon>.png` and `assets/icons/LICENSE-devicon.txt` (MIT requires the notice with copies).
-  - Windows: the browser process returns before the PNG is written, so the script waits until the file exists and its size stops changing. Each icon uses its own temporary profile.
+- File icons: `assets/icons/material/<icon>.png`.
+  - Source: Material Icon Theme `5.40.0` (MIT), from the npm package `material-icon-theme` on jsDelivr: `dist/material-icons.json` for the map, `icons/<icon>.svg` for the images, and `LICENSE`. 5.40.0 was released on 2026-10-26.
+  - The npm package is used instead of the GitHub repository, because the repository has about 900 SVGs and the package has all 1256 (the color variants are generated at build time).
+  - Only the icons used by `fileNames`, `fileExtensions`, `languageIds`, and `file` are generated (about 600 of 1256); folder icons are skipped.
+  - The separate `material/` folder keeps the theme's icon names (`typescript`, `react`, `vscode`, etc.) apart from `vscode.png`, and gives every file icon a new URL, so Discord does not show an old devicon image cached at the same URL (14).
+- VS Code logo: `assets/icons/vscode.png`, devicon `v2.17.0` (MIT), unchanged. Used for `small_image`, and for `large_image` when `showLanguage` is false or idle (5.1, 5.2).
+- Format: PNG, 256x256, transparent background, the icon drawn at 224x224 in the center so that Discord's rounded corners do not cut it. The Material icons are simple vector shapes made for 16 px, so 256 px is enough for Discord's large image. `vscode.png` stays 512x512.
+- The extension does not check whether a URL exists (that would need a network request).
+- Generation: `npm run generate:icons`:
+  1. Downloads the pinned `material-icons.json` and writes `src/fileIconMap.ts` (generated; do not edit by hand) with `fileNames`, `fileExtensions`, `languageIds`, and `file`.
+  2. Renders each icon used in the map to `assets/icons/material/<icon>.png`, and `vscode` to `assets/icons/vscode.png`.
+  3. Writes `assets/icons/material/LICENSE-material-icon-theme.txt` and `assets/icons/LICENSE-devicon.txt` (MIT requires the notice with copies).
+  - All icons are rendered in one browser process through the Chrome DevTools Protocol (Node.js built-in `WebSocket`, Node 22 or later), because starting a browser for each of about 600 icons is too slow. The devicon script started one per icon.
+  - Windows: a browser process started per icon returned before the PNG was written; with the DevTools Protocol the script receives the image data directly.
+  - To update, change the pinned version in the script, run it, and commit the map and the PNGs together. Do not take a version released less than about 2 weeks before.
 - Discord cannot show SVG image URLs, so PNG is used.
 - The icons are fetched from the `main` branch, so new icons display only after they are merged into `main`.
-- List the sources and licenses in the README.
-- Discord displays the GitHub raw URLs in `large_image` and `small_image` (confirmed with TypeScript, Rust, and Markdown). Black logos are readable on the dark theme, with low contrast.
-- How long Discord caches an image after it changes at the same URL is **[live test]**.
+- List the sources and licenses in the README: Material Icon Theme (MIT) and the icon sources it credits (Material Design Icons by Pictogrammers and Material Symbols by Google, both Apache License 2.0 for the icons, checked when importing 5.40.0), and devicon (MIT). The logos are trademarks of their owners.
+- Discord displays the GitHub raw URLs in `large_image` and `small_image` (confirmed with the devicon TypeScript, Rust, and Markdown icons). **[live test]** The Material icons on Discord's dark and light themes.
 
 ## 7. Settings (`contributes.configuration`)
 
@@ -257,12 +280,13 @@ vscode-discord-presence/
 ├── docs/
 │   ├── requirements.md
 │   └── discord-ipc.md
-├── assets/icons/                  # language icons and vscode.png
+├── assets/icons/                  # vscode.png; material/ holds the file icons
 └── src/
     ├── extension.ts               # activate / deactivate, wiring only
     ├── config.ts                  # settings, DEFAULT_CLIENT_ID
     ├── statusBar.ts               # status bar item and its menu
-    ├── languages.ts               # languageId -> display name and icon
+    ├── languages.ts               # languageId -> display name
+    ├── fileIconMap.ts             # generated from Material Icon Theme (6.3); do not edit
     ├── ipc/
     │   ├── getIpcPath.ts          # pipe path per OS (Windows only for now)
     │   ├── frame.ts               # frame encode/decode with buffering (pure)
@@ -270,6 +294,7 @@ vscode-discord-presence/
     ├── presence/
     │   ├── activityBuilder.ts     # state + settings -> activity (pure), ICON_BASE_URL
     │   ├── connectionStatus.ts    # status bar state and text (pure)
+    │   ├── fileIcon.ts            # file name + languageId -> icon name (pure, 6.2)
     │   ├── hiddenWorkspaces.ts    # hiddenWorkspaces matching (pure)
     │   ├── presenceController.ts  # editor and focus events, idle, debounce, throttle
     │   ├── windowLeader.ts        # which window is connected (globalState)
@@ -277,7 +302,7 @@ vscode-discord-presence/
     └── test/                      # unit tests; fakeDiscord.ts is a fake IPC server
 ```
 
-- `frame.ts`, `activityBuilder.ts`, `connectionStatus.ts`, `hiddenWorkspaces.ts`, `workspaceName.ts`, and `languages.ts` do not import `vscode`, so they can be tested with plain values.
+- `frame.ts`, `activityBuilder.ts`, `connectionStatus.ts`, `fileIcon.ts`, `fileIconMap.ts`, `hiddenWorkspaces.ts`, `workspaceName.ts`, and `languages.ts` do not import `vscode`, so they can be tested with plain values.
 - `discordIpc.ts` knows nothing about editors; `presenceController.ts` knows nothing about frames.
 
 `package.json`:
@@ -291,7 +316,8 @@ vscode-discord-presence/
 - Unit tests (`npm test`):
   - `frame.ts`: encoding; decoding a frame split across chunks, several frames in one chunk, and multi-byte UTF-8 JSON.
   - `activityBuilder.ts`: every row and rule in 5.1 and 5.2, each `show*` setting, truncation at 128 characters.
-  - `languages.ts`: lookup and fallback, and that every `icon` (plus `vscode`) has a PNG in `assets/icons/`.
+  - `languages.ts`: lookup and fallback.
+  - `fileIcon.ts`: the order in 6.2 (name, longest extension, `languageId`, default), case, names with several dots, `showFileName` false, and prototype keys; that every icon in `fileIconMap.ts` has a PNG in `assets/icons/material/`, and `vscode.png` exists.
   - `connectionStatus.ts`: the order of the states in 9.1, each IPC state, and the tooltip text.
   - `hiddenWorkspaces.ts`: name and path matching, separators and case, folders inside a path, remote paths, multi-root workspaces, and a window without a workspace.
   - `workspaceName.ts`: a folder, a saved and an unsaved workspace, remote locations, root folders, and a window without a workspace.
@@ -309,7 +335,7 @@ vscode-discord-presence/
   - Do not change `publisher` or `name`: a different ID installs as a separate extension, and both copies would connect to Discord.
 - Versioning: the first release is `0.1.0`. Record each release in `CHANGELOG.md`.
 - `README.md` (English) and `README.ja.md` (Japanese) have the same sections: features, requirements, installation, settings, commands, what is sent to Discord (4), development, credits (devicon and trademarks), license. Update both together.
-- `.vscodeignore` keeps `.github/`, `src/`, maps, `out/test/`, `assets/` (served from GitHub), `scripts/`, `docs/`, `CLAUDE.md`, and `README.ja.md` out of the `.vsix`. The `.vsix` holds `out/` (without tests), `package.json`, `README.md`, `CHANGELOG.md`, and `LICENSE` (about 20 KB). Check with `npx @vscode/vsce@4.0.0 ls` after adding files.
+- `.vscodeignore` keeps `.github/`, `src/`, maps, `out/test/`, `assets/` (served from GitHub), `scripts/`, `docs/`, `CLAUDE.md`, and `README.ja.md` out of the `.vsix`. The `.vsix` holds `out/` (without tests), `package.json`, `README.md`, `CHANGELOG.md`, and `LICENSE` (about 48 KB; `out/fileIconMap.js` with about 3700 entries is about 120 KB before compression). Check with `npx @vscode/vsce@4.0.0 ls` after adding files.
 
 ## 13. Milestones
 
@@ -321,6 +347,7 @@ Each milestone ends with manual test steps for the user. The next one starts aft
 4. **Settings and commands**: implement 7 and 8; setting changes apply at once.
 5. **Language names and icons**: add the map and icon images; confirm the raw URLs display in Discord.
 6. **Distribution**: README, `package.json` fields, `.vscodeignore`, build the `.vsix`.
+7. **Material Icon Theme file icons**: generate the map and the PNGs (6.3), implement 6.2; confirm on Discord that `package.json`, `tsconfig.json`, `a.test.ts`, an untitled editor, and a file with `showFileName` false show the expected icons.
 
 ## 14. Open Questions
 

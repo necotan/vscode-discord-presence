@@ -10,7 +10,7 @@ const ALL_ON: PresenceSettings = {
 
 const EDITING: PresenceState = {
 	idle: false,
-	editor: { fileName: 'extension.ts', language: { name: 'TypeScript', icon: 'typescript' } },
+	editor: { fileName: 'extension.ts', languageId: 'typescript' },
 	workspaceName: 'vscode-discord-presence',
 	startedAt: 1_700_000_000_000,
 };
@@ -27,7 +27,7 @@ suite('activityBuilder', () => {
 			state: 'In vscode-discord-presence',
 			timestamps: { start: 1_700_000_000_000 },
 			assets: {
-				large_image: `${ICON_BASE_URL}/typescript.png`,
+				large_image: `${ICON_BASE_URL}/material/typescript.png`,
 				large_text: 'TypeScript',
 				small_image: `${ICON_BASE_URL}/vscode.png`,
 				small_text: 'Visual Studio Code',
@@ -48,26 +48,34 @@ suite('activityBuilder', () => {
 	test('omits the small VS Code logo when showVSCodeLogo is off', () => {
 		const activity = buildActivity(EDITING, { ...ALL_ON, showVSCodeLogo: false });
 		assert.deepStrictEqual(activity.assets, {
-			large_image: `${ICON_BASE_URL}/typescript.png`,
+			large_image: `${ICON_BASE_URL}/material/typescript.png`,
 			large_text: 'TypeScript',
 		});
 	});
 
-	test('keeps the large VS Code logo when there is no language icon, even with showVSCodeLogo off', () => {
+	test('keeps the large VS Code logo when showLanguage is off or idle, even with showVSCodeLogo off', () => {
 		const noLogo: PresenceSettings = { ...ALL_ON, showVSCodeLogo: false };
-		const noIcon: PresenceState = { ...EDITING, editor: { fileName: 'a.foo', language: { name: 'foo' } } };
 		assert.deepStrictEqual(buildActivity(EDITING, { ...noLogo, showLanguage: false }).assets, VSCODE_ASSETS);
-		assert.deepStrictEqual(buildActivity(noIcon, noLogo).assets, {
-			large_image: `${ICON_BASE_URL}/vscode.png`,
-			large_text: 'foo',
-		});
 		assert.deepStrictEqual(buildActivity({ ...EDITING, idle: true }, noLogo).assets, VSCODE_ASSETS);
 	});
 
-	test('falls back to the VS Code logo for a language without an icon', () => {
-		const state: PresenceState = { ...EDITING, editor: { fileName: 'a.foo', language: { name: 'foo' } } };
+	test('picks the icon from the file name and keeps the language name as the text', () => {
+		const state: PresenceState = { ...EDITING, editor: { fileName: 'package.json', languageId: 'json' } };
 		const activity = buildActivity(state, ALL_ON);
-		assert.strictEqual(activity.assets?.large_image, `${ICON_BASE_URL}/vscode.png`);
+		assert.strictEqual(activity.assets?.large_image, `${ICON_BASE_URL}/material/nodejs.png`);
+		assert.strictEqual(activity.assets?.large_text, 'JSON');
+	});
+
+	test('does not use the file name for the icon when showFileName is off', () => {
+		const state: PresenceState = { ...EDITING, editor: { fileName: 'package.json', languageId: 'json' } };
+		const activity = buildActivity(state, { ...ALL_ON, showFileName: false });
+		assert.strictEqual(activity.assets?.large_image, `${ICON_BASE_URL}/material/json.png`);
+	});
+
+	test('uses the default file icon and the languageId as the text for an unknown file', () => {
+		const state: PresenceState = { ...EDITING, editor: { fileName: 'a.unknownext', languageId: 'foo' } };
+		const activity = buildActivity(state, ALL_ON);
+		assert.strictEqual(activity.assets?.large_image, `${ICON_BASE_URL}/material/file.png`);
 		assert.strictEqual(activity.assets?.large_text, 'foo');
 	});
 
@@ -104,7 +112,7 @@ suite('activityBuilder', () => {
 	});
 
 	test('pads one-character language names so Discord accepts them', () => {
-		const state: PresenceState = { ...EDITING, editor: { fileName: 'a.c', language: { name: 'C', icon: 'c' } } };
+		const state: PresenceState = { ...EDITING, editor: { fileName: 'a.c', languageId: 'c' } };
 		assert.strictEqual(buildActivity(state, ALL_ON).assets?.large_text, 'C\u200b');
 	});
 

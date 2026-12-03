@@ -1,4 +1,6 @@
 import type { Activity } from '../ipc/discordIpc';
+import { getLanguage } from '../languages';
+import { resolveFileIcon } from './fileIcon';
 
 export const ICON_BASE_URL = 'https://raw.githubusercontent.com/necotan/vscode-discord-presence/main/assets/icons';
 
@@ -9,14 +11,9 @@ const MIN_TEXT_LENGTH = 2;
 // 見た目を変えずに最小文字数を満たすため、ゼロ幅スペースで埋める
 const PADDING = '\u200b';
 
-export interface LanguageInfo {
-	name: string;
-	icon?: string;
-}
-
 export interface EditorInfo {
 	fileName: string;
-	language: LanguageInfo;
+	languageId: string;
 }
 
 export interface PresenceState {
@@ -46,8 +43,8 @@ function buildEditingActivity(editor: EditorInfo, workspaceName: string | undefi
 		details: fitText(settings.showFileName ? `Editing ${editor.fileName}` : 'Editing a file'),
 		assets: settings.showLanguage
 			? {
-				large_image: iconUrl(editor.language.icon ?? VSCODE_ICON),
-				large_text: fitText(editor.language.name),
+				large_image: iconUrl(`material/${resolveFileIcon(editor.fileName, editor.languageId, settings.showFileName)}`),
+				large_text: fitText(getLanguage(editor.languageId).name),
 				...(settings.showVSCodeLogo ? { small_image: iconUrl(VSCODE_ICON), small_text: VSCODE_NAME } : {}),
 			}
 			: vscodeAssets(),

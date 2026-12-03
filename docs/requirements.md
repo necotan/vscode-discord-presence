@@ -196,7 +196,9 @@ The icon follows the same rules as the Material Icon Theme file icons in the VS 
 - Discord cannot show SVG image URLs, so PNG is used.
 - The icons are fetched from the `main` branch, so new icons display only after they are merged into `main`.
 - List the sources and licenses in the README: Material Icon Theme (MIT) and the icon sources it credits (Material Design Icons by Pictogrammers and Material Symbols by Google, both Apache License 2.0 for the icons, checked when importing 5.40.0), and devicon (MIT). The logos are trademarks of their owners.
-- Discord displays the GitHub raw URLs in `large_image` and `small_image` (confirmed with the devicon TypeScript, Rust, and Markdown icons). **[live test]** The Material icons on Discord's dark and light themes.
+- Discord displays the GitHub raw URLs in `large_image` and `small_image` (confirmed with the devicon TypeScript, Rust, and Markdown icons).
+- Confirmed with the Material icons (5.40.0, Discord dark theme): `package.json` showed `nodejs`, `tsconfig.json` showed `tsconfig` with the text `JSON with Comments`, `sample.test.ts` showed `test-ts`, and `sample.ts` showed `typescript`. `sample.ts` appeared a while after the others; a new URL can take time on its first fetch by Discord.
+- **[live test]** An untitled editor, `showFileName` false, and the Discord light theme.
 
 ## 7. Settings (`contributes.configuration`)
 

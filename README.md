@@ -25,7 +25,7 @@ Your Discord profile shows **Playing Visual Studio Code** with:
 
 - `Editing <file name>`
 - `In <workspace name>` (the folder name, or the name of the `.code-workspace` file; an unsaved multi-root workspace has no name, so this line is not shown until you save it)
-- The language icon (hover to see the language name), with the VS Code logo in the corner
+- The file icon, chosen from the file name like the [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) in the Explorer (hover to see the language name), with the VS Code logo in the corner
 - The elapsed time since the VS Code window opened
 
 It switches to `Idling` when no file is open, or when VS Code has not been focused for 5 minutes (the time is configurable, and `idleEnabled` turns this off).
@@ -59,8 +59,8 @@ To update, install the new `.vsix` the same way. To uninstall, use the Extension
 | `discordPresence.enabled` | `true` | Show your VS Code activity on Discord |
 | `discordPresence.clientId` | `""` | Application ID of your own Discord application, to change the name after "Playing"; empty uses the built-in one ("Visual Studio Code") |
 | `discordPresence.showFileName` | `true` | Show the file name (`Editing a file` when off) |
-| `discordPresence.showLanguage` | `true` | Show the language name and icon (VS Code logo only when off) |
-| `discordPresence.showVSCodeLogo` | `true` | Show the small VS Code logo in the corner of the language icon |
+| `discordPresence.showLanguage` | `true` | Show the language name and file icon (VS Code logo only when off) |
+| `discordPresence.showVSCodeLogo` | `true` | Show the small VS Code logo in the corner of the file icon |
 | `discordPresence.showWorkspace` | `true` | Show the workspace name |
 | `discordPresence.hiddenWorkspaces` | `[]` | Workspace names or folder paths where the activity is hidden (see below) |
 | `discordPresence.hiddenWorkspaceMode` | `"hide"` | `hide` shows nothing; `mask` shows only `Editing a file` and the VS Code logo |
@@ -123,7 +123,7 @@ The extension makes no network requests. Discord loads the icons from this repos
 - **Language**: [TypeScript](https://www.typescriptlang.org/) (compiled with `tsc`, no bundler)
 - **Platform**: [VS Code Extension API](https://code.visualstudio.com/api)
 - **Discord Integration**: Discord RPC over local IPC (Windows named pipe via Node.js `net`), no runtime dependencies
-- **Icons**: [devicon](https://github.com/devicons/devicon) (converted to PNG with headless Chrome/Edge, served from raw.githubusercontent.com)
+- **Icons**: [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) and [devicon](https://github.com/devicons/devicon) (converted to PNG with headless Chrome/Edge, served from raw.githubusercontent.com)
 - **Testing**: [Mocha](https://mochajs.org/) / [@vscode/test-cli](https://github.com/microsoft/vscode-test-cli) / [@vscode/test-electron](https://github.com/microsoft/vscode-test)
 - **Linting**: [ESLint](https://eslint.org/) / [typescript-eslint](https://typescript-eslint.io/)
 - **CI**: GitHub Actions (Windows)
@@ -159,7 +159,7 @@ git config core.hooksPath .githooks
 | `npm run watch` | Rebuild on change |
 | `npm run lint` | ESLint (warnings fail too) and the `package.json` consistency check |
 | `npm test` | Unit tests in the extension host |
-| `npm run generate:icons` | Regenerate `assets/icons/*.png` from devicon (needs Chrome or Edge) |
+| `npm run generate:icons` | Regenerate the icon PNGs in `assets/icons/` and `src/fileIconMap.ts` from Material Icon Theme and devicon (needs Chrome or Edge) |
 
 ### Project Structure
 
@@ -168,13 +168,14 @@ git config core.hooksPath .githooks
 ├── src/
 │   ├── extension.ts         # Entry point (activate / deactivate, command registration)
 │   ├── config.ts            # Reading and toggling the discordPresence.* settings
-│   ├── languages.ts         # Language ID -> display name and icon
+│   ├── languages.ts         # Language ID -> display name
+│   ├── fileIconMap.ts       # File name and extension -> icon, generated from Material Icon Theme
 │   ├── statusBar.ts         # Status bar item and its menu
 │   ├── ipc/                 # Discord IPC (discordIpc.ts, frame.ts, getIpcPath.ts)
-│   ├── presence/            # presenceController.ts, activityBuilder.ts, windowLeader.ts, hiddenWorkspaces.ts, workspaceName.ts, connectionStatus.ts
+│   ├── presence/            # presenceController.ts, activityBuilder.ts, windowLeader.ts, hiddenWorkspaces.ts, workspaceName.ts, connectionStatus.ts, fileIcon.ts
 │   └── test/                # Unit tests (*.test.ts) and fakeDiscord.ts (a fake Discord IPC server)
 ├── assets/
-│   └── icons/               # Language icons (PNG) that Discord loads from GitHub, and the devicon license
+│   └── icons/               # Icons (PNG) that Discord loads from GitHub: material/ holds the file icons; vscode.png and the licenses
 ├── scripts/                 # generateIcons.mjs, checkManifest.mjs (package.json consistency check)
 ├── docs/                    # Specs (requirements.md, discord-ipc.md)
 ├── .github/workflows/       # CI (npm test on Windows)
@@ -199,7 +200,8 @@ npx @vscode/vsce@4.0.0 package
 
 ## Credits
 
-- Language icons and the VS Code logo: [devicon](https://github.com/devicons/devicon) v2.17.0, MIT License ([assets/icons/LICENSE-devicon.txt](assets/icons/LICENSE-devicon.txt)), converted to PNG.
+- File icons: [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) 5.40.0, MIT License ([assets/icons/material/LICENSE-material-icon-theme.txt](assets/icons/material/LICENSE-material-icon-theme.txt)), converted to PNG. Its icons are based on [Material Design Icons](https://pictogrammers.com/library/mdi/) and [Material Symbols](https://fonts.google.com/icons) (Apache License 2.0).
+- VS Code logo: [devicon](https://github.com/devicons/devicon) v2.17.0, MIT License ([assets/icons/LICENSE-devicon.txt](assets/icons/LICENSE-devicon.txt)), converted to PNG.
 - The logos are trademarks of their respective owners. Visual Studio Code is a trademark of Microsoft. This extension is not affiliated with or endorsed by Microsoft or Discord.
 
 ## License

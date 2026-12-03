@@ -25,7 +25,7 @@ Discord のプロフィールに **Visual Studio Code をプレイ中** と表�
 
 - `Editing <ファイル名>`
 - `In <ワークスペース名>`（フォルダ名か、`.code-workspace` ファイルの名前。未保存のマルチルートには名前がないため、保存するまでこの行は出ません）
-- 言語のアイコン（マウスを乗せると言語名）と、右下に VS Code のロゴ
+- ファイルのアイコン（エクスプローラーの [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) と同じく、ファイル名から選びます。マウスを乗せると言語名）と、右下に VS Code のロゴ
 - VS Code のウィンドウを開いてからの経過時間
 
 ファイルを開いていないとき、または VS Code からフォーカスが外れて5分たったとき（時間は変更可。`idleEnabled` でオフにもできます）は `Idling` になります。
@@ -59,8 +59,8 @@ Marketplace には公開していません。`.vsix` ファイルからインス
 | `discordPresence.enabled` | `true` | VS Code の作業内容を Discord に表示する |
 | `discordPresence.clientId` | `""` | 自分で作った Discord アプリケーションの Application ID。「プレイ中」の名前を変えるときに使う。空なら組み込みのもの（「Visual Studio Code」）を使う |
 | `discordPresence.showFileName` | `true` | ファイル名を表示する（オフのときは `Editing a file`） |
-| `discordPresence.showLanguage` | `true` | 言語名とアイコンを表示する（オフのときは VS Code のロゴだけ） |
-| `discordPresence.showVSCodeLogo` | `true` | 言語アイコンの右下に、小さな VS Code のロゴを表示する |
+| `discordPresence.showLanguage` | `true` | 言語名とファイルのアイコンを表示する（オフのときは VS Code のロゴだけ） |
+| `discordPresence.showVSCodeLogo` | `true` | ファイルのアイコンの右下に、小さな VS Code のロゴを表示する |
 | `discordPresence.showWorkspace` | `true` | ワークスペース名を表示する |
 | `discordPresence.hiddenWorkspaces` | `[]` | 表示を隠すワークスペースの名前かフォルダのパス（下を参照） |
 | `discordPresence.hiddenWorkspaceMode` | `"hide"` | `hide` は何も表示しない。`mask` は `Editing a file` と VS Code のロゴだけを表示する |
@@ -123,7 +123,7 @@ Developer Portal でのほかの設定は不要です（アイコンは GitHub �
 - **Language**: [TypeScript](https://www.typescriptlang.org/)（`tsc` でコンパイル、バンドラーなし）
 - **Platform**: [VS Code Extension API](https://code.visualstudio.com/api)
 - **Discord Integration**: ローカル IPC 経由の Discord RPC（Node.js の `net` で Windows の名前付きパイプに接続）、ランタイム依存なし
-- **Icons**: [devicon](https://github.com/devicons/devicon)（ヘッドレスの Chrome/Edge で PNG に変換し、raw.githubusercontent.com から配信）
+- **Icons**: [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) と [devicon](https://github.com/devicons/devicon)（ヘッドレスの Chrome/Edge で PNG に変換し、raw.githubusercontent.com から配信）
 - **Testing**: [Mocha](https://mochajs.org/) / [@vscode/test-cli](https://github.com/microsoft/vscode-test-cli) / [@vscode/test-electron](https://github.com/microsoft/vscode-test)
 - **Linting**: [ESLint](https://eslint.org/) / [typescript-eslint](https://typescript-eslint.io/)
 - **CI**: GitHub Actions（Windows）
@@ -159,7 +159,7 @@ git config core.hooksPath .githooks
 | `npm run watch` | 変更のたびにビルドする |
 | `npm run lint` | ESLint（警告も失敗にする）と `package.json` の整合性の検査 |
 | `npm test` | 拡張機能ホストでユニットテストを実行する |
-| `npm run generate:icons` | devicon から `assets/icons/*.png` を作り直す（Chrome または Edge が必要） |
+| `npm run generate:icons` | Material Icon Theme と devicon から `assets/icons/` の PNG と `src/fileIconMap.ts` を作り直す（Chrome または Edge が必要） |
 
 ### プロジェクト構成
 
@@ -168,13 +168,14 @@ git config core.hooksPath .githooks
 ├── src/
 │   ├── extension.ts         # エントリポイント（activate / deactivate、コマンドの登録）
 │   ├── config.ts            # discordPresence.* の設定の読み込みと切り替え
-│   ├── languages.ts         # 言語 ID から表示名とアイコンへの対応
+│   ├── languages.ts         # 言語 ID から表示名への対応
+│   ├── fileIconMap.ts       # ファイル名と拡張子からアイコンへの対応（Material Icon Theme から生成）
 │   ├── statusBar.ts         # ステータスバーの項目とメニュー
 │   ├── ipc/                 # Discord IPC（discordIpc.ts, frame.ts, getIpcPath.ts）
-│   ├── presence/            # presenceController.ts, activityBuilder.ts, windowLeader.ts, hiddenWorkspaces.ts, workspaceName.ts, connectionStatus.ts
+│   ├── presence/            # presenceController.ts, activityBuilder.ts, windowLeader.ts, hiddenWorkspaces.ts, workspaceName.ts, connectionStatus.ts, fileIcon.ts
 │   └── test/                # ユニットテスト（*.test.ts）と fakeDiscord.ts（偽の Discord IPC サーバー）
 ├── assets/
-│   └── icons/               # Discord が GitHub から読み込む言語アイコン（PNG）と devicon のライセンス
+│   └── icons/               # Discord が GitHub から読み込むアイコン（PNG）。material/ にファイルのアイコン、直下に vscode.png とライセンス
 ├── scripts/                 # generateIcons.mjs, checkManifest.mjs（package.json の整合性の検査）
 ├── docs/                    # 仕様書（requirements.md, discord-ipc.md）
 ├── .github/workflows/       # CI（Windows で npm test）
@@ -199,7 +200,8 @@ npx @vscode/vsce@4.0.0 package
 
 ## クレジット
 
-- 言語アイコンと VS Code のロゴ: [devicon](https://github.com/devicons/devicon) v2.17.0、MIT ライセンス（[assets/icons/LICENSE-devicon.txt](assets/icons/LICENSE-devicon.txt)）をPNG に変換して使用しています。
+- ファイルのアイコン: [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) 5.40.0、MIT ライセンス（[assets/icons/material/LICENSE-material-icon-theme.txt](assets/icons/material/LICENSE-material-icon-theme.txt)）を PNG に変換して使用しています。元になっているのは [Material Design Icons](https://pictogrammers.com/library/mdi/) と [Material Symbols](https://fonts.google.com/icons)（Apache License 2.0）です。
+- VS Code のロゴ: [devicon](https://github.com/devicons/devicon) v2.17.0、MIT ライセンス（[assets/icons/LICENSE-devicon.txt](assets/icons/LICENSE-devicon.txt)）を PNG に変換して使用しています。
 - 各ロゴは、それぞれの持ち主の商標です。Visual Studio Code は Microsoft の商標です。この拡張機能は Microsoft および Discord とは関係がなく、承認も受けていません。
 
 ## ライセンス

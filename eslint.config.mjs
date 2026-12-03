@@ -104,10 +104,12 @@ export default [{
     files: [
         "src/presence/activityBuilder.ts",
         "src/presence/connectionStatus.ts",
+        "src/presence/fileIcon.ts",
         "src/presence/hiddenWorkspaces.ts",
         "src/presence/workspaceName.ts",
         "src/ipc/frame.ts",
         "src/languages.ts",
+        "src/fileIconMap.ts",
     ],
     rules: {
         "no-restricted-imports": ["error", {

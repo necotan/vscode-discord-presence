@@ -102,11 +102,12 @@ The extension sends data only to the Discord desktop app on the same machine, ov
 |---|---|
 | The displayed file is no longer open in any tab, and no text editor is active | Idle display immediately |
 | A non-text tab (Settings, image preview, extension page, etc.) or the output panel is active | The last file stays displayed while its tab is still open |
-| The VS Code window loses focus | Idle display after `idleTimeoutMinutes` minutes |
+| The VS Code window loses focus | Idle display after `idleTimeoutMinutes` minutes; nothing changes when `idleEnabled` is false |
 | The window regains focus, or a text editor becomes active | Normal display immediately; the idle timer is cancelled |
 
 - Focus is read from `vscode.window.state.focused` and `vscode.window.onDidChangeWindowState`.
 - `idleTimeoutMinutes` is 0: idle display as soon as focus is lost.
+- `idleEnabled` is false: losing focus never switches to the idle display, and the last file stays displayed. The first row (no file open) still switches to it, because there is no file to show.
 - The active editor is `vscode.window.activeTextEditor`, followed by `onDidChangeActiveTextEditor`.
 - Output panel: focusing it makes `activeTextEditor` an `output:` URI (confirmed in VS Code 1.144), which would show an internal channel name. Editors with the `output` scheme are ignored and the last file stays displayed (`IGNORED_SCHEMES` in `presenceController.ts`).
 - Non-text tabs: `activeTextEditor` becomes `undefined` while Settings or another non-text tab is active. Treating that as idle showed `Idling` whenever the user opened Settings, so the last file stays displayed instead. Whether its tab is still open is checked through `vscode.window.tabGroups` (`TabInputText`, and the modified side of `TabInputTextDiff`), also on `onDidChangeTabs`.
@@ -126,7 +127,7 @@ The extension sends data only to the Discord desktop app on the same machine, ov
 - Every window checks `leaderWindowId` every 1 s. A connected window whose ID is no longer stored clears its activity and disconnects (`discord-ipc.md` §8).
   - `globalState` written by one window was visible to another within the 2 s polling interval of the test (confirmed in VS Code 1.144).
   - The 1.5 s wait lets the previous window disconnect first, so the new connection is the only one.
-- The connected window keeps its connection after losing focus to another app, and switches to the idle display after `idleTimeoutMinutes` (5.3). Windows that are not connected send nothing, so they never overwrite the display.
+- The connected window keeps its connection after losing focus to another app, and switches to the idle display after `idleTimeoutMinutes` unless `idleEnabled` is false (5.3). Windows that are not connected send nothing, so they never overwrite the display.
 - A window that has never been focused since it started does not connect.
 - A window hidden by `hiddenWorkspaces` with `hiddenWorkspaceMode` `hide` still takes the leader role when focused, but does not connect, so Discord shows nothing (5.6).
 - Switching windows reconnects each time (about 0.3 s for the handshake in testing).
@@ -186,11 +187,13 @@ The extension sends data only to the Discord desktop app on the same machine, ov
 | `discordPresence.showWorkspace` | boolean | `true` | Show the workspace name |
 | `discordPresence.hiddenWorkspaces` | string[] | `[]` | Workspace names or folder paths where the activity is hidden (5.6) |
 | `discordPresence.hiddenWorkspaceMode` | `"hide"` \| `"mask"` | `"hide"` | `hide`: show nothing; `mask`: show only `Editing a file` and the VS Code logo (5.6) |
-| `discordPresence.idleTimeoutMinutes` | number | `5` | Minutes after losing focus before the idle display; `0` is immediate. Minimum `0`. |
+| `discordPresence.idleEnabled` | boolean | `true` | Switch to the idle display after losing focus (5.3); `false` keeps the last file. The idle display with no file open is unchanged |
+| `discordPresence.idleTimeoutMinutes` | number | `5` | Minutes after losing focus before the idle display; `0` is immediate. Minimum `0`. Ignored when `idleEnabled` is false |
 
 - `DEFAULT_CLIENT_ID` in `src/config.ts` is filled in by the author after registering the Discord application.
 - Changes are applied at once through `onDidChangeConfiguration`:
   - `show*` and `idleTimeoutMinutes`: rebuild and resend the activity.
+  - `idleEnabled` false: cancel the idle timer and return from the idle display to the last file. `idleEnabled` true while the window is not focused: start the idle timer.
   - `clientId`: disconnect and reconnect with the new ID.
   - `hiddenWorkspaces`, `hiddenWorkspaceMode`, and the workspace folders (`onDidChangeWorkspaceFolders`): connect or disconnect for `hide`, then rebuild and resend the activity.
   - `enabled` false: clear the activity and disconnect. `enabled` true: connect.

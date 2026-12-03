@@ -34,6 +34,11 @@ export function getClientId(): string {
 	return configured || DEFAULT_CLIENT_ID;
 }
 
+/** false のときはフォーカスが外れても Idling にしない。ファイルを開いていないときの Idling は変わらない */
+export function isIdleEnabled(): boolean {
+	return getConfig().get<boolean>('idleEnabled', true);
+}
+
 export function getIdleTimeoutMs(): number {
 	const minutes = getConfig().get<number>('idleTimeoutMinutes', 5);
 	return Math.max(0, minutes) * 60_000;

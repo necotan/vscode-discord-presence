@@ -28,7 +28,7 @@ Your Discord profile shows **Playing Visual Studio Code** with:
 - The language icon (hover to see the language name), with the VS Code logo in the corner
 - The elapsed time since the VS Code window opened
 
-It switches to `Idling` when no file is open, or when VS Code has not been focused for 5 minutes (configurable).
+It switches to `Idling` when no file is open, or when VS Code has not been focused for 5 minutes (the time is configurable, and `idleEnabled` turns this off).
 
 With several VS Code windows open, the window you focused last is shown.
 
@@ -64,7 +64,8 @@ To update, install the new `.vsix` the same way. To uninstall, use the Extension
 | `discordPresence.showWorkspace` | `true` | Show the workspace name |
 | `discordPresence.hiddenWorkspaces` | `[]` | Workspace names or folder paths where the activity is hidden (see below) |
 | `discordPresence.hiddenWorkspaceMode` | `"hide"` | `hide` shows nothing; `mask` shows only `Editing a file` and the VS Code logo |
-| `discordPresence.idleTimeoutMinutes` | `5` | Minutes after VS Code loses focus before showing `Idling`; `0` is immediate |
+| `discordPresence.idleEnabled` | `true` | Show `Idling` when VS Code has not been focused for a while; when off, the last file stays shown (`Idling` is still shown when no file is open) |
+| `discordPresence.idleTimeoutMinutes` | `5` | Minutes after VS Code loses focus before showing `Idling`; `0` is immediate. Ignored when `idleEnabled` is off |
 
 The elapsed time cannot be hidden: when it is not sent, Discord counts its own.
 

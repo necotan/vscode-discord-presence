@@ -28,7 +28,7 @@ Discord のプロフィールに **Visual Studio Code をプレイ中** と表�
 - 言語のアイコン（マウスを乗せると言語名）と、右下に VS Code のロゴ
 - VS Code のウィンドウを開いてからの経過時間
 
-ファイルを開いていないとき、または VS Code からフォーカスが外れて5分たったとき（変更可）は `Idling` になります。
+ファイルを開いていないとき、または VS Code からフォーカスが外れて5分たったとき（時間は変更可。`idleEnabled` でオフにもできます）は `Idling` になります。
 
 VS Code のウィンドウを複数開いている場合は、最後にフォーカスしたウィンドウの内容が表示されます。
 
@@ -64,7 +64,8 @@ Marketplace には公開していません。`.vsix` ファイルからインス
 | `discordPresence.showWorkspace` | `true` | ワークスペース名を表示する |
 | `discordPresence.hiddenWorkspaces` | `[]` | 表示を隠すワークスペースの名前かフォルダのパス（下を参照） |
 | `discordPresence.hiddenWorkspaceMode` | `"hide"` | `hide` は何も表示しない。`mask` は `Editing a file` と VS Code のロゴだけを表示する |
-| `discordPresence.idleTimeoutMinutes` | `5` | VS Code からフォーカスが外れてから `Idling` にするまでの分数。`0` ですぐ |
+| `discordPresence.idleEnabled` | `true` | VS Code からフォーカスが外れてしばらくたったら `Idling` にする。オフのときは最後のファイルを表示し続ける（ファイルを開いていないときは `Idling` になる） |
+| `discordPresence.idleTimeoutMinutes` | `5` | VS Code からフォーカスが外れてから `Idling` にするまでの分数。`0` ですぐ。`idleEnabled` がオフのときは使わない |
 
 経過時間は消せません。送らなかった場合でも、Discord が自分で数えて表示するためです。
 

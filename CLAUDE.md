@@ -122,6 +122,7 @@ The specs are the source of truth for what to build; read the relevant section b
 - Line 1: `<prefix>: <summary in English>`.
 - The body is optional. For a small change that line 1 fully describes, write line 1 only. Otherwise add a blank line and 1 to about 4 Japanese bullets; do not pad to reach 4.
 - Bullets name the concrete files, functions, settings, or commands changed and how. Do not explain causes or background unless the user asks.
+- End each bullet with a noun for the change, such as 追加, 変更, 更新, 削除, 移動 (e.g. `〜を追加`, `〜に変更`, `〜の場所を更新`). Do not end with a verb form (`〜した`, `〜する`, `〜を描く`) or a bare verb stem (`〜で振り分け`, `〜を切り替え`).
 
 ```
 fix: typo in reconnect command title
@@ -130,7 +131,7 @@ fix: typo in reconnect command title
 ```
 add: Discord IPC handshake and fixed test activity
 
-- src/ipc/getIpcPath.ts を追加し、discord-ipc-0〜9 を順に返す
+- discord-ipc-0〜9 のパスを順に返す src/ipc/getIpcPath.ts を追加
 - src/ipc/frame.ts にフレームのエンコードと分割受信対応のデコーダを追加
 - src/ipc/discordIpc.ts でハンドシェイクと READY 待ち、SET_ACTIVITY 送信を実装
 - package.json の activationEvents を onStartupFinished に変更し、extensionKind を追加
